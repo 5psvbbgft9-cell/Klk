@@ -1,0 +1,63 @@
+name: Build WAProTweak Dylib (ESign / iOS arm64)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-dylib:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode & iOS SDK info
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Compile standalone arm64 .dylib (Zero Substrate Dependency)
+        run: |
+          mkdir -p build
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -isysroot "$SDK_PATH" \
+            -miphoneos-version-min=15.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -O2 \
+            -Wall \
+            -Wno-deprecated-declarations \
+            -install_name @rpath/WAProTweak.dylib \
+            -Isrc \
+            -framework UIKit \
+            -framework Foundation \
+            -framework QuartzCore \
+            -framework AVFoundation \
+            -framework CoreMedia \
+            -framework CoreGraphics \
+            -framework CoreImage \
+            -framework ImageIO \
+            -framework PhotosUI \
+            -framework UniformTypeIdentifiers \
+            src/WAProConfig.m \
+            src/WAProVisuals.m \
+            src/WAProPatches.m \
+            src/WAProMenu.m \
+            src/WAProEntry.m \
+            -o build/WAProTweak.dylib
+
+          codesign --force --sign - build/WAProTweak.dylib
+          file build/WAProTweak.dylib
+          otool -L build/WAProTweak.dylib
+
+      - name: Upload WAProTweak.dylib Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAProTweak-ESign-arm64
+          path: build/WAProTweak.dylib
+          retention-days: 30
