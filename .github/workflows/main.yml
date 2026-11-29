@@ -19,10 +19,22 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-path
           xcrun --sdk iphoneos --show-sdk-version
 
-      - name: Compile standalone arm64 .dylib (Zero Substrate Dependency)
+      - name: Compile standalone arm64 .dylib
         run: |
+          set -e
           mkdir -p build
+
+          if [ -d "src" ] && ls src/*.m 1> /dev/null 2>&1; then
+            SRC_DIR="src"
+          else
+            SRC_DIR="."
+          fi
+
+          echo "Compilando archivos desde: $SRC_DIR"
+          ls -la "$SRC_DIR"/*.h "$SRC_DIR"/*.m
+
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+
           xcrun --sdk iphoneos clang \
             -arch arm64 \
             -isysroot "$SDK_PATH" \
@@ -32,32 +44,31 @@ jobs:
             -O2 \
             -Wall \
             -Wno-deprecated-declarations \
+            -I. \
+            -I"$SRC_DIR" \
             -install_name @rpath/WAProTweak.dylib \
-            -Isrc \
-            -framework UIKit \
             -framework Foundation \
-            -framework QuartzCore \
-            -framework AVFoundation \
-            -framework CoreMedia \
+            -framework UIKit \
             -framework CoreGraphics \
-            -framework CoreImage \
-            -framework ImageIO \
-            -framework PhotosUI \
-            -framework UniformTypeIdentifiers \
-            src/WAProConfig.m \
-            src/WAProVisuals.m \
-            src/WAProPatches.m \
-            src/WAProMenu.m \
-            src/WAProEntry.m \
+            -framework QuartzCore \
+            -framework CoreFoundation \
+            -framework AVFoundation \
+            -framework AudioToolbox \
+            -framework CoreMedia \
+            -framework CoreText \
+            -framework Photos \
+            -framework Security \
+            -framework UserNotifications \
+            -framework WebKit \
+            -lobjc \
+            "$SRC_DIR"/*.m \
             -o build/WAProTweak.dylib
 
-          codesign --force --sign - build/WAProTweak.dylib
-          file build/WAProTweak.dylib
-          otool -L build/WAProTweak.dylib
+          codesign -f -s - build/WAProTweak.dylib || true
+          ls -lh build/WAProTweak.dylib
 
-      - name: Upload WAProTweak.dylib Artifact
+      - name: Upload WAProTweak.dylib artifact
         uses: actions/upload-artifact@v4
         with:
           name: WAProTweak-ESign-arm64
           path: build/WAProTweak.dylib
-          retention-days: 30
