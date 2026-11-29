@@ -30,9 +30,6 @@ jobs:
             SRC_DIR="."
           fi
 
-          echo "Compilando archivos desde: $SRC_DIR"
-          ls -la "$SRC_DIR"/*.h "$SRC_DIR"/*.m
-
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
 
           xcrun --sdk iphoneos clang \
@@ -52,11 +49,15 @@ jobs:
             -framework CoreGraphics \
             -framework QuartzCore \
             -framework CoreFoundation \
+            -framework CoreImage \
+            -framework ImageIO \
+            -framework Photos \
+            -framework PhotosUI \
+            -framework UniformTypeIdentifiers \
             -framework AVFoundation \
             -framework AudioToolbox \
             -framework CoreMedia \
             -framework CoreText \
-            -framework Photos \
             -framework Security \
             -framework UserNotifications \
             -framework WebKit \
